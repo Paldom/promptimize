@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="promptimize icon" width="128"/>
+</p>
+
 # Promptimize
 
 [![CI](https://github.com/Paldom/promptimize/actions/workflows/ci.yml/badge.svg)](https://github.com/Paldom/promptimize/actions/workflows/ci.yml)
