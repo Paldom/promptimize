@@ -1,6 +1,6 @@
 ---
 name: optimize-prompt
-description: Rewrites and tunes existing prompt text - removes contradictions, applies reasoning-vs-standard regime rules, sizes few-shot examples, fixes structured output, follows current Fable 5 / GPT-5.6 guidance, then checks the rewrite. Use when asked to optimize, improve, rewrite, shorten, tune, fix, or migrate a prompt or system prompt. Not for agent-run goal text, prompt benchmarks, or loop design.
+description: Rewrites and tunes existing prompt text for the exact model it runs on - removes contradictions, finds request settings the model rejects, sizes few-shot examples, fixes structured output, then checks the rewrite. Use when asked to optimize, improve, rewrite, shorten, tune, fix, or migrate a prompt or system prompt. Not for agent-run goal text, prompt benchmarks, or loop design.
 argument-hint: <prompt to optimize or failure to fix>
 ---
 

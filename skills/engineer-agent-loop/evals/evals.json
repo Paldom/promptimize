@@ -133,6 +133,7 @@
           ]
         }
       ]
-    }
+    },
+    {"type": "should_trigger", "prompt": "agent.py runs out of context around step 40 and re-reads the same files, what should change?"}
   ]
 }

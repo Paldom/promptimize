@@ -30,7 +30,7 @@
         "produces a goal whose end state is machine-checkable and names the check command (e.g. grep for remaining fetch( calls, test suite exit 0) so evidence lands in the transcript",
         "includes do-not-touch scope constraints and closes gaming shortcuts (e.g. no modifying tests to make them pass)",
         "includes a retry ceiling and a turn/budget ceiling as explicit exits alongside success",
-        "keeps the condition compact (within the community-reported ~4000 character /goal cap) and free of unverifiable adjectives"
+        "keeps the condition compact (within the documented 4,000-character /goal limit) and free of unverifiable adjectives"
       ]
     },
     {

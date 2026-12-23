@@ -77,7 +77,7 @@ Advice that was right in spring can now fail the request. A few examples the ski
 - Model facts age quickly. Each one carries the date it was checked, and the skills tell the agent to fetch the current page. Without web access you get the December 2026 state, labelled as such.
 - The model notes cover Claude and OpenAI in depth, Gemini briefly, other vendors hardly at all.
 - A goal or a prompt can only ask. Hard limits, such as "never touch production", need permissions, a sandbox and caps in code; the skills say so in their output.
-- The skills have not been measured with and without yet. The method is in [docs/evals.md](docs/evals.md), and results will be recorded beside each skill.
+- How much the skills improve an agent's result has not been measured yet, only whether two of them load when they should. The method is in [docs/evals.md](docs/evals.md), the records are beside each skill.
 - Not for writing articles, choosing between models, scheduling jobs, or debugging ordinary code loops.
 
 ## Contributing and support

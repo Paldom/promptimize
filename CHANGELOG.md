@@ -7,6 +7,8 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - `optimize-prompt` — rewrites and tunes existing prompts for current frontier
   models (regime rules, contradiction removal, few-shot dosage, structured
@@ -49,6 +51,10 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 - `engineer-agent-loop`: compaction thresholds are given in tokens for 1M windows, and
   old tool results are kept out of the history instead of being edited out of it.
 - README rewritten: who it is for, what each skill returns, what changed in 2026, limits.
+- `optimize-prompt`: its description no longer promises guidance for two outdated models.
+- `engineer-agent-loop`: its description names subagents and context compaction, which the
+  trigger scoring needs. Both new descriptions were compared live with the old ones: no
+  worse, and not better by enough to call it a gain. The records are in `evals/evidence.jsonl`.
 
 ### Fixed
 - JSON output on Claude: the advice to force a tool call fails with a 400 error on
