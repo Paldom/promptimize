@@ -7,8 +7,16 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
 ### Added
 - README: results with and without each skill, the ones without a difference included.
+
+### Changed
+- `engineer-agent-loop` now also loads for short questions, such as how many steps or subagents
+  to allow. Measured live against the previous description (Claude Sonnet 5.6): it missed 2 of 14
+  listed requests, the old one 7 of 14. On 8 unseen requests both missed 2, and neither loaded
+  when it should not.
 
 ## [0.1.0] - 2026-12-23
 

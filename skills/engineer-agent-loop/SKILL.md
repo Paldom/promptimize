@@ -1,6 +1,6 @@
 ---
 name: engineer-agent-loop
-description: Designs and diagnoses an agent's control flow - pattern choice (ReAct, plan-and-execute, supervisor, subagents), step caps and stop conditions, no-progress detection, verifier gates, context compaction, crash recovery. Use when an agent stalls, drifts, repeats the same tool call, loses context mid-run, or never stops, or when building agent orchestration. Not for prompt or goal wording, ordinary code loops, or scheduled jobs.
+description: Designs and diagnoses an agent's control flow and answers questions about it - pattern choice (ReAct, plan-and-execute, supervisor, subagents), step caps and stop conditions, no-progress detection, verifier gates, context compaction, crash recovery. Use when an agent stalls, drifts, repeats the same tool call, loses context or never stops, when building agent orchestration, or for a short question about it (which pattern, how many subagents, when to stop, an iteration cap). Not for prompt or goal wording, ordinary code loops, or scheduled jobs.
 argument-hint: <loop to design or symptom to diagnose>
 ---
 

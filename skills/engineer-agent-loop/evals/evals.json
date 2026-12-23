@@ -134,6 +134,8 @@
         }
       ]
     },
-    {"type": "should_trigger", "prompt": "agent.py runs out of context around step 40 and re-reads the same files, what should change?"}
+    {"type": "should_trigger", "prompt": "agent.py runs out of context around step 40 and re-reads the same files, what should change?"},
+    {"type": "should_trigger", "prompt": "what's a sane iteration cap for a coding agent loop?"},
+    {"type": "should_trigger", "prompt": "how many parallel subagents before it stops paying off?"}
   ]
 }
