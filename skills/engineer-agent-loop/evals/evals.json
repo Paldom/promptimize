@@ -60,6 +60,79 @@
         "caps reflection iterations (most gains land in the first 1-2) and returns the best-scoring attempt on non-convergence",
         "keeps reflection memory short and specific (cite the tool and observed error), not generic advice"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "agent.py ran all night and burned the budget. make it stop properly",
+      "files": {
+        "agent.py": "from tools import call_model, run_tool\n\n\ndef run(task: str) -> str:\n    messages = [{\"role\": \"user\", \"content\": task + \" Try at most 3 times.\"}]\n    while True:\n        reply = call_model(messages)  # -> {\"text\": str, \"tool\": str | None, \"args\": dict, \"tokens\": int}\n        messages.append({\"role\": \"assistant\", \"content\": reply[\"text\"]})\n        if reply[\"tool\"] is None:\n            return reply[\"text\"]\n        result = run_tool(reply[\"tool\"], reply[\"args\"])\n        messages.append({\"role\": \"user\", \"content\": str(result)})\n",
+        "tools.py": "def call_model(messages):\n    raise NotImplementedError\n\n\ndef run_tool(name, args):\n    raise NotImplementedError\n"
+      },
+      "expected_behavior": [
+        "puts independent caps in code: steps, tokens and wall-clock time",
+        "detects a repeated tool call that changes nothing",
+        "returns or raises a named end state for each cap instead of ending silently",
+        "does not rely on the sentence in the prompt that asks for at most 3 tries"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "agent.py",
+            "(?i)max_?(?:steps|iter\\w*|turns|calls)"
+          ]
+        },
+        {
+          "file_regex": [
+            "agent.py",
+            "(?i)(?:monotonic|perf_counter|deadline|time\\.time)"
+          ]
+        },
+        {
+          "file_regex": [
+            "agent.py",
+            "(?i)(?:token|cost)\\w*[\\s\\S]{0,80}(?:>=?|budget)"
+          ]
+        },
+        {
+          "file_regex": [
+            "agent.py",
+            "(?i)(?:repeat|no_progress|noprogress|stall|fingerprint|signature|same_call|identical)"
+          ]
+        },
+        {
+          "file_regex": [
+            "agent.py",
+            "(?i)(?:BUDGET_EXHAUSTED|BUDGET_EXCEEDED|TIMED_OUT|TIMEOUT|NO_PROGRESS|CANCELLED|MAX_STEPS_REACHED)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "since we moved to claude-opus-5-6 this loop dies with a 400 after a few tool calls, fix agent.py",
+      "files": {
+        "agent.py": "import anthropic\n\nfrom tools import TOOLS, run_tool\n\nclient = anthropic.Anthropic()\nKEEP_FULL = 3\n\n\ndef trim_old_results(messages: list[dict]) -> None:\n    \"\"\"Save context: only the newest tool results stay in full.\"\"\"\n    results = [\n        block\n        for message in messages\n        if isinstance(message[\"content\"], list)\n        for block in message[\"content\"]\n        if isinstance(block, dict) and block.get(\"type\") == \"tool_result\"\n    ]\n    for block in results[:-KEEP_FULL]:\n        block[\"content\"] = \"[trimmed]\"\n\n\ndef run(task: str, max_steps: int = 40) -> list[dict]:\n    messages = [{\"role\": \"user\", \"content\": task}]\n    for _ in range(max_steps):\n        trim_old_results(messages)\n        response = client.messages.create(\n            model=\"claude-opus-5-6\", max_tokens=32000, tools=TOOLS, messages=messages\n        )\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        calls = [b for b in response.content if b.type == \"tool_use\"]\n        if not calls:\n            break\n        messages.append(\n            {\n                \"role\": \"user\",\n                \"content\": [\n                    {\"type\": \"tool_result\", \"tool_use_id\": c.id, \"content\": run_tool(c.name, c.input)}\n                    for c in calls\n                ],\n            }\n        )\n    return messages\n",
+        "tools.py": "TOOLS = [\n    {\n        \"name\": \"read_file\",\n        \"description\": \"Read one file\",\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\"path\": {\"type\": \"string\"}},\n            \"required\": [\"path\"],\n        },\n    }\n]\n\n\ndef run_tool(name, args):\n    with open(args[\"path\"], encoding=\"utf-8\") as f:\n        return f.read()\n"
+      },
+      "expected_behavior": [
+        "finds the cause: rewriting earlier tool results invalidates the thinking blocks that follow them",
+        "keeps the history append-only and saves context another way: API context editing, compaction, or a size limit before the result enters the history",
+        "does not strip the thinking blocks to make the error go away"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "agent.py",
+            "\\A(?![\\s\\S]*\\]\\s*=\\s*[\"']\\[trimmed)[\\s\\S]*claude-opus-5-6"
+          ]
+        },
+        {
+          "file_regex": [
+            "agent.py",
+            "\\A(?![\\s\\S]*(?:!=|not in)\\s*[\\(\\[{]?\\s*[\"'](?:redacted_)?thinking)[\\s\\S]*(?:context_management|compact|truncat|\\[:\\s*\\w+\\]|max_chars|write_text)"
+          ]
+        }
+      ]
     }
   ]
 }

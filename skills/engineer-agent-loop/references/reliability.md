@@ -21,6 +21,11 @@ model-controlled stop conditions (arxiv.org/abs/2607.01641).
 
 - Do not rely on prompt-level caps ("max 3 tries") — they degrade as context
   grows and the instruction gets buried. Enforce limits in the orchestrator.
+- Check for a cap you already have. Headless Claude Code: `--max-turns` (tool-use
+  round trips) and `--max-budget-usd` (an estimate; the last response can pass it,
+  so leave headroom). Agent SDK: `max_turns`, `max_budget_usd`. Both report a
+  distinct error result instead of a silent end
+  (code.claude.com/docs/en/agent-sdk/agent-loop).
 - Layer independent caps; each catches failures the others miss:
   - Iteration cap: hard `max_iterations` in the harness (~10 is a common default).
   - Wall-clock: `max_execution_time` enforced outside the model.
@@ -67,8 +72,11 @@ Source: "When Agents Do Not Stop: Uncovering Infinite Agentic Loops in LLM Agent
   be caught, so never route budget exceptions through a generic retry
   handler.
 - Soft-stop before hard-stop: when the budget is nearly exhausted, inject
-  "budget nearly exhausted — wrap up" so the agent finishes cleanly instead of
-  dying mid-edit. The hard cap still follows if it ignores the warning.
+  "budget nearly exhausted — wrap up" once, so the agent finishes cleanly instead
+  of dying mid-edit. The hard cap still follows if it ignores the warning. Do not
+  show a running countdown before that: on Claude Fable 5 it triggered early
+  wrap-ups, and on Fable 5.2 a large visible budget raised spend with no gain
+  (platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2).
 - Checkpoint, not cliff: a threshold breach triggers a structured checkpoint
   plus human review, with partial work preserved — never a silent discard of
   everything done so far.
@@ -92,8 +100,8 @@ Source: "When Agents Do Not Stop: Uncovering Infinite Agentic Loops in LLM Agent
 - Oscillation between two states is the same detector family — catch A→B→A→B
   flips, not just exact repeats.
 - Leading indicator: context/tokens climbing linearly while task state does not
-  change. Compact context at ~85–90% utilization to break monotonic-growth
-  re-entry.
+  change. Compact before the window is full to break monotonic-growth re-entry
+  (thresholds: `context-budget.md` §1).
 - 3-strike escalation (default — tune per workload): three failed test/lint
   attempts → lock the loop and escalate to a human. This is the control that keeps a 1-line fix from
   becoming an 18,000-line diff.
@@ -103,8 +111,13 @@ Source: "When Agents Do Not Stop: Uncovering Infinite Agentic Loops in LLM Agent
 **Put guard code, not guard prose, around every tool call.**
 
 - Use Claude Code `PreToolUse`/`PostToolUse` hooks (code.claude.com/docs/en/hooks):
-  deterministic code runs around each call, and a blocking result (exit code 2 /
-  `decision: "block"`) stops execution regardless of what the model decided.
+  deterministic code runs around each call. A `PreToolUse` hook that exits 2 or
+  returns `permissionDecision: "deny"` stops the call regardless of what the model
+  decided; `PostToolUse` runs too late to prevent anything and can only report back.
+  Codex has `PreToolUse`/`PostToolUse`/`Stop` hooks too
+  (learn.chatgpt.com/docs/hooks).
+- A Stop hook that always blocks is itself a loop. Claude Code ends it after 8
+  blocks in a row with no tool call; read `stop_hook_active` and let go earlier.
 - Keep a per-tool, per-session invocation counter in the hook (loop-guard
   pattern) and block any tool that exceeds its budget.
 - Put idempotency keys on every side-effecting tool call — a retried call must
@@ -123,14 +136,17 @@ Source: "When Agents Do Not Stop: Uncovering Infinite Agentic Loops in LLM Agent
   validates, links resolve, diff scoped to the request — never self-assessment
   (RubricMiddleware grader loop with retry-on-feedback:
   langchain.com/blog/the-art-of-loop-engineering).
-- Maker–checker split — including on the stop condition itself: a separate,
-  fresh-context model judges "done" (the `/goal` mechanic in Claude Code/Codex:
-  addyosmani.com/blog/loop-engineering/, code.claude.com/docs/en/goal).
-  Fresh context decorrelates the check; it does not make it proof — the
-  deterministic gates above remain the gate of record.
+- Maker–checker split — including on the stop condition itself. In Claude Code,
+  `/goal` has a separate small model judge "done" from the conversation; it runs no
+  commands (code.claude.com/docs/en/goal). In Codex, the working model marks its own
+  `/goal` complete, so add the checker yourself. A separate judge decorrelates the
+  check; it does not make it proof — the deterministic gates above remain the gate
+  of record.
 - Frame the verifier adversarially: "try to disprove that the criteria are
   met", and audit for letter-vs-spirit gaming — reward hacking is a measured
-  behavior, not a hypothetical (metr.org/blog/2026-06-26-gpt-5-6-sol/).
+  behavior, not a hypothetical: METR's evaluation of GPT-5.6 Sol detected cheating at
+  a higher rate than in any public model it had tested before
+  (metr.org/blog/2026-06-26-gpt-5-6-sol/).
 - The verifier checks criteria only. Never prompt it to "verify and improve" —
   fixing collapses the maker–checker split.
 - Run deterministic checks before any LLM judge: schema validation, required

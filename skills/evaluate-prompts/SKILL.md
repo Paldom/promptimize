@@ -56,10 +56,12 @@ an N too small to detect anything, and a shipped regression.
    agreement AND chance-corrected kappa or TPR/TNR — agreement alone
    overstates; ≥80% position-swap consistency (default — tune).
 6. **Size N with a power calculation, before running.** Parameterize by
-   baseline, minimum detectable effect, α, power, and pairing — paired
-   designs need less, driven by discordance; the popular ~200/~800-per-variant
-   floors are order-of-magnitude planning figures, not laws. Pre-commit N (no
-   peeking). Predeclare the minimum worthwhile effect: the CI must clear it,
+   baseline, minimum detectable effect, α, power, and pairing. From a 60%
+   baseline (two-sided α 0.05, 80% power) two independent arms need 354 cases
+   each for +10 points, 1,468 for +5; paired on the same cases with 20%
+   discordance, 155 and 626 cases in total. The often-quoted ~200 and ~800 per
+   variant are about half of what the independent design needs. Script in
+   `references/eval-protocol.md` §5. Pre-commit N (no peeking). Predeclare the minimum worthwhile effect: the CI must clear it,
    not just zero; guardrail metrics get explicit non-inferiority margins.
 7. **Report and institutionalize.** Effect size + CI + per-case diffs; state
    what this N cannot detect; freeze new failures into the regression set;
@@ -76,11 +78,15 @@ under test.
 
 ## Gotchas
 
-- Raw judge–human agreement overstates chance-corrected agreement by tens of
-  points (kappa deflation) — report kappa, and remember humans agree only
-  ~63–66% themselves.
-- Consistency is not correctness: a judge can be 0.99 self-consistent and
-  severely position-biased at the same time.
+- Raw judge–human agreement contains the agreement you would get by chance: with
+  a 90% pass rate, a judge that always says "pass" agrees 90% of the time and
+  has kappa 0. Report kappa or TPR/TNR.
+- State how ties count. On MT-Bench, two humans agreed 63% of the time with ties
+  included and 81% without — the same raters.
+- Consistency is not correctness: a judge that always prefers the first answer is
+  perfectly repeatable. Test repeatability and position bias separately.
+- Current flagship models reject `temperature`, so "judge at temperature 0" is
+  not available: measure judge noise by scoring a sample twice.
 - If an automated optimizer produced the winning variant, check for eval
   leakage (did it select on data the baseline never saw?) and prompt bloat
   before believing its delta.

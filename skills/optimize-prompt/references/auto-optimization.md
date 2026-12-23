@@ -20,14 +20,17 @@ first. Building the metric is the hard part — the optimizer only does wording.
   signature) and writes the metric; the optimizer searches over phrasing.
 - Typical data need: **20–100 labeled examples** for GEPA-class optimizers;
   ~50–100 representative cases plus a stable judge, or the optimizer overfits
-  to noise. (The GEPA repo self-claims it works from 3 examples — treat as an
-  unverified self-claim: https://github.com/gepa-ai/gepa)
+  to noise. (The GEPA README says "as few as 3 examples" — an unverified
+  self-claim: https://github.com/gepa-ai/gepa)
 - If the metric is an LLM judge, stabilize it before optimizing (see judge
   hygiene in [Pitfalls](#5-pitfalls)).
-- Eval harness option: promptfoo — MIT, still open source and active after
-  OpenAI's acquisition announced 2026-03-09
-  (https://openai.com/index/openai-to-acquire-promptfoo/)
-  (as of July 2026 — verify: https://www.promptfoo.dev/).
+- Eval harness option: promptfoo — MIT, owned by OpenAI since 2026, 0.128.0 in
+  December 2026 (https://www.promptfoo.dev/). It is also where OpenAI sends users
+  of its retired tools.
+- **Do not send anyone to OpenAI's dashboard Prompt Optimizer or OpenAI Evals**: the
+  optimizer shut down on 2026-11-30 with the Evals platform
+  (https://developers.openai.com/api/docs/guides/prompt-optimizer). Older guides
+  still link to it.
 
 ## 2. Framework-free meta-prompting recipe
 
@@ -56,22 +59,29 @@ only when the current rung plateaus on the held-out set.
 
 1. **BootstrapFewShot** — cheap; bootstraps few-shot demos from the program's
    own successful traces. Start here.
-2. **MIPROv2** — Bayesian joint search over instructions + demos. Step up when
-   demos alone stop helping. Example API:
-   `dspy.MIPROv2(metric=..., auto="medium").compile(program, trainset, valset)`
-   (as of July 2026 — verify: https://dspy.ai/diving-deeper/choosing-an-optimizer/).
+2. **MIPROv2** — Bayesian joint search over instructions + demos. Use it when both
+   look weak and the metric is a plain number:
+   `dspy.MIPROv2(metric=m, auto="medium").compile(program, trainset=train, valset=val)`
+   (the datasets are keyword-only).
 3. **GEPA** — reflective mutation with Pareto-frontier selection
-   (https://github.com/gepa-ai/gepa, https://arxiv.org/abs/2507.19457). Step up
-   only when ALL hold: MIPROv2 has plateaued; the metric can return **textual
-   feedback** (not just a scalar); the pipeline is complex. Foot-gun: the
-   **reflection model must be strong** — a small reflection LM produces
-   useless critiques.
+   (https://github.com/gepa-ai/gepa, https://arxiv.org/abs/2507.19457). Go straight
+   here from rung 1 when the metric can return **textual feedback**
+   (`dspy.Prediction(score=…, feedback=…)`); without it, MIPROv2 may do better on
+   the same budget. `reflection_lm` is required and must be strong — a small one
+   writes useless critiques.
+
+Both can cost hundreds of dollars in model calls per run, so set the budget
+(`auto`, or `max_metric_calls` for GEPA) before you start, and save the compiled
+program. Source for the rungs and the selection table:
+https://dspy.ai/current/diving-deeper/choosing-an-optimizer/ (checked with dspy 3.5.1
+and gepa 0.1.4, December 2026).
 
 Picking by problem shape (run cheapest first):
 
-- Single prompt + scalar metric → textual-gradient methods (ProTeGi, OPRO).
 - Nameable conceptual gap → one meta-prompt rewrite (section 2).
-- Pipeline / multi-objective → GEPA.
+- Instructions look wrong, demos are fine → COPRO or GEPA.
+- Small or skewed eval set → tune instructions, not demos; demo sets overfit.
+- Pipeline, agent or multi-objective → GEPA.
 
 Also:
 
@@ -80,10 +90,9 @@ Also:
   which are hyper-sensitive to wording).
 - GEPA's `optimize_anything` evolves whole harnesses; the biggest agent gains
   reportedly come from structural changes (planner/executor split, tool-output
-  filtering), not prompt tweaks (as of July 2026 — verify:
-  https://github.com/gepa-ai/gepa). Integrations exist in MLflow
-  (`mlflow.genai.optimize_prompts()`), Opik, and ADK (`adk optimize`)
-  (as of July 2026 — verify: https://github.com/gepa-ai/gepa).
+  filtering), not prompt tweaks. Integrations exist in MLflow
+  (`mlflow.genai.optimize_prompts()`), Opik, Pydantic AI and Google ADK
+  (`adk optimize`) (https://github.com/gepa-ai/gepa).
 
 ## 4. Verified headline numbers
 
@@ -96,24 +105,28 @@ restatements, single practitioners, or single X posts is excluded.
 - **GEPA vs MIPROv2:** "by over 10% (+12% on AIME-2025)" — same paper, verbatim.
 - **CAPO:** 11/15 wins, up to +21% — peer-reviewed,
   https://proceedings.mlr.press/v293/zehle25a.
-- **AutoPDL:** +9.06 accuracy — peer-reviewed,
-  https://proceedings.mlr.press/v293/spiess25a.
+- **AutoPDL:** +9.06 ± 15.3 percentage points across three tasks and six LLMs —
+  peer-reviewed; the spread is wider than the gain, so expect some tasks not to
+  move. https://proceedings.mlr.press/v293/spiess25a.
+- **Against an expert's prompt** the gain can vanish: on three linguistic tasks most
+  GEPA-versus-expert comparisons showed no significant difference
+  (https://arxiv.org/abs/2603.25169).
 
 ## 5. Pitfalls
 
-- **Eval leakage in "automation wins" comparisons:** many let the optimizer
-  see labeled splits the manual baseline never saw
-  (https://arxiv.org/abs/2603.25169). Compare on data neither side touched.
+- **Eval leakage in "automation wins" comparisons:** the optimizer searches over
+  labeled splits that the manual baseline never saw — an asymmetry that paper names
+  in its own setup. Compare on data neither side touched.
 - **Prompt bloat** is the top overfitting failure mode — add length penalties.
 - **Overfitting to small val sets:** keep a held-out test split; never select
   the winner on a small random val subset.
-- **Never manually edit an optimized prompt afterward** — re-run the optimizer
-  instead.
-- **Judge hygiene:** pin judge model versions and seeds; use binary or 1–5
-  Likert with CoT, not 1–100; temp=0 is not deterministic. Raw agreement
-  overstates judge reliability — kappa deflation of 33.8–41.3pp on MT-Bench
-  (https://arxiv.org/abs/2606.19544) — and frontier judges flip preferences in
-  ~25% of difficult cases (https://arxiv.org/abs/2512.16041).
+- **Do not hand-edit an optimized prompt and keep its score** — the number belongs to
+  the text that was measured. Re-run the optimizer, or re-measure your edit.
+- **Judge hygiene:** pin the judge's model ID; score each criterion pass/fail, not on
+  a 1–10 or 1–100 scale; measure judge noise by repeating calls, because current
+  flagships no longer accept `temperature`. Report chance-corrected agreement, not
+  raw agreement. The best judges tested in one 2025 study changed their preference in
+  nearly a quarter of difficult cases (https://arxiv.org/abs/2512.16041).
 - **Security re-audit before deploy:** the same optimizers double as
   red-teamers; an optimized prompt is a new attack surface.
 

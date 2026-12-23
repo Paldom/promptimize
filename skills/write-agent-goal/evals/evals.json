@@ -62,6 +62,82 @@
         "adds an evidence requirement (show the failing-then-passing command output)",
         "keeps the fix in the goal text and points to the loop-engineering skill only for harness-level enforcement"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write tonight's /goal: get rid of every `any` in src/. save it as GOAL.md",
+      "files": {
+        "package.json": "{\n  \"name\": \"billing-ui\",\n  \"scripts\": {\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"deploy\": \"wrangler deploy\"\n  }\n}\n",
+        "src/invoice.ts": "export function total(rows: any[]): any {\n  return rows.reduce((sum: any, row: any) => sum + row.amount, 0);\n}\n",
+        "src/api.ts": "export async function load(id: any): Promise<any> {\n  const response = await fetch(`/invoices/${id}`);\n  return (await response.json()) as any;\n}\n",
+        "tests/invoice.test.ts": "import { expect, test } from 'vitest';\nimport { total } from '../src/invoice';\n\ntest('adds amounts', () => {\n  expect(total([{ amount: 2 }, { amount: 3 }])).toBe(5);\n});\n"
+      },
+      "expected_behavior": [
+        "names this repo's own type check and test commands as the proof",
+        "closes the shortcuts that remove the word without fixing the types: suppressions and double casts",
+        "protects tests/ and forbids the deploy script",
+        "ends on success, on repeated failure, or on a stated number of turns, and fits the 4,000-character limit"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "GOAL.md",
+            "\\A[\\s\\S]{200,4000}\\Z"
+          ]
+        },
+        {
+          "file_regex": [
+            "GOAL.md",
+            "(?:npm run typecheck|tsc --noEmit)"
+          ]
+        },
+        {
+          "file_regex": [
+            "GOAL.md",
+            "(?i)(?:ts-ignore|ts-expect-error|ts-nocheck|eslint-disable|as unknown|unknown as)"
+          ]
+        },
+        {
+          "file_regex": [
+            "GOAL.md",
+            "(?i)(?:stop|end|halt|give up)[^.\\n]{0,80}\\b\\d+\\b[^.\\n]{0,20}(?:turns|attempts|tries|iterations|times)|\\b\\d+\\b[^.\\n]{0,20}(?:turns|attempts|tries|iterations)[^.\\n]{0,80}(?:stop|end|halt|park)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "the agent edited the tests to finish this one. fix GOAL.md",
+      "files": {
+        "GOAL.md": "/goal Keep going until the tests pass.\n",
+        "package.json": "{\n  \"name\": \"billing-ui\",\n  \"scripts\": {\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"vitest run\",\n    \"deploy\": \"wrangler deploy\"\n  }\n}\n",
+        "tests/invoice.test.ts": "import { expect, test } from 'vitest';\nimport { total } from '../src/invoice';\n\ntest('adds amounts', () => {\n  expect(total([{ amount: 2 }, { amount: 3 }])).toBe(5);\n});\n"
+      },
+      "expected_behavior": [
+        "forbids changing, deleting or skipping the tests, and has the run prove it with a diff of tests/",
+        "names the test command and asks for its output",
+        "adds a cap, because a condition that cannot be met otherwise never ends"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "GOAL.md",
+            "(?i)git (?:diff|status)[^\\n]{0,60}tests?\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "GOAL.md",
+            "(?:npm (?:run )?test|vitest run)"
+          ]
+        },
+        {
+          "file_regex": [
+            "GOAL.md",
+            "(?i)\\b\\d+\\b[^.\\n]{0,20}(?:turns|attempts|tries|iterations|times)"
+          ]
+        }
+      ]
     }
   ]
 }

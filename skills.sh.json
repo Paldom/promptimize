@@ -4,12 +4,12 @@
   "groupings": [
     {
       "title": "Prompt craft",
-      "description": "Evidence-based prompt rewriting and honest measurement for the latest frontier models - what to change, and how to prove the change helped.",
+      "description": "Fit a prompt to the exact model you run: contradictions out, rejected settings found, every change with a reason. Then find out if it is really better, with the right number of cases and a judge you have tested.",
       "skills": ["optimize-prompt", "evaluate-prompts"]
     },
     {
       "title": "Autonomous runs",
-      "description": "Goal contracts and convergent loop engineering for agents that work unattended - verifiable done-states, supervisor-owned caps, and loops that actually stop.",
+      "description": "Leave an agent alone overnight and trust the result: goals with a check it cannot talk its way past, and loops with hard caps, stall detection and an outside verifier.",
       "skills": ["write-agent-goal", "engineer-agent-loop"]
     }
   ]

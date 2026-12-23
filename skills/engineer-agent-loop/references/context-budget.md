@@ -9,7 +9,7 @@ convergence. Do not upgrade a hedge when reusing a claim.
 
 - [1. The window-as-RAM model](#1-the-window-as-ram-model)
 - [2. The four levers (attribution matters)](#2-the-four-levers-attribution-matters)
-- [3. Eviction before summarization](#3-eviction-before-summarization)
+- [3. Keep it out, then clear, then summarize](#3-keep-it-out-then-clear-then-summarize)
 - [4. Compaction discipline](#4-compaction-discipline)
 - [5. External state](#5-external-state)
 - [6. Platform facts (version-gated)](#6-platform-facts-version-gated)
@@ -21,12 +21,17 @@ convergence. Do not upgrade a hedge when reusing a claim.
 - Treat the window as RAM and external stores as disk. Every loop turn is a
   paging decision: what stays resident, what pages out to files, what gets
   reloaded on demand.
-- Target 60–75% window utilization at steady state; reserve the rest for tool
-  replies and output.
-- Trigger compaction proactively at 70–90% full, never at hard overflow — at
-  99% there is no room left to write the summary itself.
-- Label honestly: the 60–75% and 70–90% figures are multi-source practitioner
-  convergence, **not benchmarks**. Treat them as defaults to tune, not laws.
+- On a ~200K window, target 60–75% utilization at steady state and compact at
+  70–90%, never at hard overflow — at 99% there is no room left to write the
+  summary itself. These are multi-source practitioner defaults, **not
+  benchmarks**.
+- On a 1M window, set the threshold in tokens. Vendor defaults are far below 70%:
+  Claude Code compacts at about 367K of 1M, the Anthropic API's threshold
+  compaction at 150K (§6). Every later request re-reads what you keep, so a late
+  threshold costs money even when quality holds.
+- Leave room for the summary: Opus 5.6 often returned none with a 4,096-token
+  limit. Allow at least 16,000, or 64,000 at `xhigh`/`max` effort
+  (https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6).
 - Diagnose long-loop failures as context problems, not model problems:
   - poisoning — wrong facts persist and keep getting cited;
   - distraction — window too long, model drifts off task;
@@ -59,27 +64,45 @@ convergence. Do not upgrade a hedge when reusing a claim.
   auditing claims against the artifact + rubric only avoids inheriting the
   misreading that caused the error; self-critique in the same window does not.
 
-## 3. Eviction before summarization
+## 3. Keep it out, then clear, then summarize
 
-- Prefer eviction over summarization for acted-on tool output: once acted on,
-  drop it and leave a one-line pointer — "ran migration, see
-  logs/mig_042.txt". Deterministic, zero drift, zero LLM cost.
-- Deterministic no-LLM pruning is the zero-drift option generally; summarize
-  only when the budget forces it, not every turn.
+In this order:
+
+- **Keep it out.** Decide before the result enters the conversation: write it to a
+  file and return a one-line pointer — "ran migration, see logs/mig_042.txt".
+  Deterministic, zero drift, zero LLM cost, and no history is edited.
+- **Do not edit it out afterwards.** Rewriting an earlier turn used to be free
+  pruning. Now it breaks the reasoning that follows it:
+  - Claude Fable 5.2, Opus 5.6 and Sonnet 5.6 return a 400 error when thinking
+    blocks are sent back after `system`, `tools` or an earlier message changed;
+    the 5.1/5.5 models can
+    (https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks).
+  - From GPT-6.2, the API drops the reasoning items after the edit, even for a
+    shortened tool result
+    (https://developers.openai.com/api/docs/guides/keep-prefix-unchanged).
+  - Either way the prompt cache is lost from that point on.
+  Client-side pruning stays fine on models and harnesses that send no reasoning back.
+- **Clear with the API's feature** when old results do pile up: Anthropic context
+  editing (`clear_tool_uses_20250919`) runs on the server and passes the prefix
+  check. Measure it: on Sonnet 5.6, clearing old thinking and tool results made some
+  long tasks cost several times as much, and Anthropic recommends compaction there
+  (https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6).
+- **Summarize** when the budget forces it, not every turn.
 - Offload oversized tool results wholesale: LangChain's deepagents write
   >20K-token tool results to the filesystem and keep only a reference in
   context (https://blog.langchain.com/context-management-for-deepagents/).
 - Trim the tool registry per task and per sub-agent: every unused schema
-  costs tokens on every turn and raises wrong-tool risk.
+  costs tokens on every turn and raises wrong-tool risk. Choose the set when the
+  conversation starts; changing `tools` later is a history edit.
 - Budget per segment, not globally. Reference split (~37K window):
   - system + tools: 4K — static; cache it
   - task framing: 1K — resident
   - retrieved material: 8K — top-5 reranked
-  - tool results: 10K — evict once acted on
+  - tool results: 10K — pointers for anything larger
   - scratchpad: 6K
   - output reserve: 8K
-- Scratchpad discipline: cheap deterministic per-iteration pruning plus a
-  circuit breaker. Community defaults: max 10 iterations; escalate on the
+- Scratchpad discipline: keep it in a file, prune the file, and add a circuit
+  breaker. Community defaults: max 10 iterations; escalate on the
   same error 3x or 5 consecutive failures; keep the 5 most recent attempts.
 
 ## 4. Compaction discipline
@@ -105,9 +128,13 @@ convergence. Do not upgrade a hedge when reusing a claim.
   summary then becomes unauditable ground truth. Mitigate with the fixed
   schema, entity-retention spot checks, and an external archive of the raw
   trace.
-- Insert the compacted summary as a user/assistant message pair, never a
-  second system message (secondary source — verify). Never split a
-  tool-call/result pair across the compaction cut.
+- Put the summary where the API expects it. Anthropic: send the returned compaction
+  block first in `messages`, in place of what it summarizes; your own summary goes in
+  as an ordinary message and should replace the whole history, because kept turns lose
+  their thinking. Never split a tool-call/result pair across the compaction cut.
+- Coding agents lose file paths: Sonnet 5.6 kept just under 80% of them with the
+  default prompt and nearly all when the prompt said to keep every path verbatim.
+- A summary can repeat secrets from the system prompt. Do not show it to end users.
 - Avoid compaction thrash: do not re-read big files immediately
   post-compaction — reference the artifacts instead.
 
@@ -124,9 +151,8 @@ convergence. Do not upgrade a hedge when reusing a claim.
   bounded unit of work ("fix the next failing test", not "make progress") →
   spawn a fresh-context verifier → append the lesson to memory (dedupe;
   delete disproven notes) → run the stop check.
-- Sliding window + anchors: keep verbatim the first message (intent), user
-  corrections, and the last successful tool result; summarize or drop the
-  middle.
+- What a compaction must keep verbatim: the first message (intent), user
+  corrections, and the last successful tool result. Summarize the middle.
 - Order for lost-in-the-middle: system prompt + hard constraints first,
   retrieved material in the middle, current task last — attention favors
   both ends. Magnitude: GPT-3.5-Turbo on 20-doc QA fell from 75.8% (relevant
@@ -139,27 +165,29 @@ convergence. Do not upgrade a hedge when reusing a claim.
 
 ## 6. Platform facts (version-gated)
 
-- Anthropic Messages API compaction: beta header `compact-2026-01-12`, edit
-  type `compact_20260112`, default trigger 150,000 input tokens, minimum
-  50,000 (as of July 2026 — verify:
-  https://platform.claude.com/docs/en/build-with-claude/compaction).
-- Claude Code auto-compaction: fires automatically near the context limit;
-  there is **no published ~80% trigger figure** — the "~80%" claim in
-  circulation is secondary-blog material. Tune via
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW`; Sonnet 5's default threshold is ~967K
-  of the 1M window (as of July 2026 — verify:
-  https://code.claude.com/docs/en/model-config).
-- Claude Code compaction controls: `/compact` with focus arguments and a
-  documented PreCompact hook. "PostCompact" and "InstructionsLoaded" appear
-  only in blogs — verify before relying on them (as of July 2026 — verify:
-  https://code.claude.com/docs/en/hooks).
-- Anthropic context editing (auto-clears stale tool results) + file-based
-  memory tool, official stats: +39% over baseline with memory tool + context
-  editing combined, +29% with context editing alone, 84% token reduction
-  (as of July 2026 — verify: https://claude.com/blog/context-management).
-  Ignore third-party "0.95^N compounding" framings of these stats — not in
-  any Anthropic source.
-- Comparable mechanisms elsewhere, for orientation (as of July 2026):
+Verified 2026-12-23.
+
+- Anthropic Messages API, two forms, both beta
+  (https://platform.claude.com/docs/en/build-with-claude/compaction):
+  - **On demand** (recommended where available): beta header `compact-2026-09-04`,
+    top-level `compaction` parameter. You decide when; it can keep recent turns word
+    for word and run in the background.
+  - **At a token threshold**: edit type `compact_20260112`, default trigger 150,000
+    input tokens, minimum 50,000. The API drops what came before the block.
+- Claude Code auto-compaction: on 1M models the default window is 400K and compaction
+  runs at about 367K tokens, later in some cases. Change it with `/autocompact 500k`,
+  `--autocompact`, the `autoCompactWindow` setting or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`;
+  `/autocompact 1M` moves it to about 967K
+  (https://code.claude.com/docs/en/model-config).
+- Claude Code hooks around it: `PreCompact` can flush state and `PostCompact` receives
+  the summary (no decision control); `/compact` takes focus arguments
+  (https://code.claude.com/docs/en/hooks). Codex has `PreCompact` and `PostCompact` too
+  (https://learn.chatgpt.com/docs/hooks).
+- Anthropic context editing + file-based memory tool, vendor's internal evaluation at
+  launch: +39% over baseline combined, +29% with context editing alone, 84% fewer
+  tokens in a 100-turn web search run (https://claude.com/blog/context-management).
+  Measured before preserved thinking existed; re-measure on current models.
+- Comparable mechanisms elsewhere, for orientation (not re-verified since July 2026):
   Microsoft Agent Framework compaction — MessageGroup,
   TokenBudgetComposedStrategy (verify:
   https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction);

@@ -25,3 +25,44 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 - `docs/setup-prompt.md` — paste-ready `/goal` composing the four skills into
   a repo-wide improvement workflow.
 - Repository scaffolded from the skills template.
+- skillskit 0.4 tooling: trigger scoring, lint, security scan and live evals against a real agent.
+- Two graded quality cases per skill, so each can be measured with and without it.
+- `optimize-prompt`: where to fetch each vendor's current model list and prompting
+  guide, a table of request parameters that current models reject, and per-model
+  behavior notes for Claude Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5 and GPT-6.x.
+- `write-agent-goal`: `/goal` in Codex beside Claude Code, and how to start an
+  unattended run with enforced caps.
+- `engineer-agent-loop`: a bounded, tested version of the Ralph loop, and guidance on
+  how many subagents to start and when they stop.
+- `evaluate-prompts`: sample-size table and a small standard-library script for
+  independent and paired comparisons.
+- `optimize-prompt`: a warning that OpenAI's dashboard Prompt Optimizer and Evals
+  platform shut down on 2026-11-30.
+
+### Changed
+- Model, API and tool facts re-checked against the vendors' pages on 2026-12-23. The
+  notes no longer assume Claude Fable 5 and GPT-5.6 are the newest models.
+- `optimize-prompt`: few-shot advice follows the target vendor (Anthropic 3–5 examples,
+  OpenAI zero-shot first, Google always some) instead of "0–1 on reasoning models".
+- `optimize-prompt`: GEPA no longer waits for MIPROv2 to plateau; the choice depends on
+  whether your metric can return written feedback.
+- `engineer-agent-loop`: compaction thresholds are given in tokens for 1M windows, and
+  old tool results are kept out of the history instead of being edited out of it.
+- README rewritten: who it is for, what each skill returns, what changed in 2026, limits.
+
+### Fixed
+- JSON output on Claude: the advice to force a tool call fails with a 400 error on
+  current models, and strict schemas are not a guarantee on Opus 5.6 and Sonnet 5.6.
+- The DSPy `MIPROv2` example passed its datasets by position; they are keyword-only.
+- `/goal`: the 4,000-character limit is official, not a rumor. In Codex the working
+  model marks its own goal complete; the skills said a separate model did.
+- `evaluate-prompts`: sample sizes of ~200, ~800 and ~5,000 per variant were about half
+  of what two independent arms need. Human agreement on MT-Bench is 63% with ties and
+  81% without; only the first number was given.
+- Removed figures from a paper on LLM judges that arXiv has withdrawn
+  (arXiv 2606.19544).
+- Corrected sources for several quotes, replaced the evidence on personas with two
+  studies that measure accuracy, and restored the full text of the progress-audit
+  instruction.
+- `engineer-agent-loop`: `PreToolUse` hooks deny a call with `permissionDecision`, not
+  `decision`; Claude Code compacts at about 367K tokens on 1M models, not 967K.

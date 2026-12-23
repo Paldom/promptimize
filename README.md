@@ -4,98 +4,87 @@
 
 # Promptimize
 
+**Tune your prompts, agent goals and agent loops for the model you run today, and check that the change helped.**
+
+[Quick start](#quick-start) · [Skills](#skills) · [What changed in 2026](#what-changed-in-2026) · [Limits](#limits) · [Setup prompt](docs/setup-prompt.md)
+
 [![CI](https://github.com/Paldom/promptimize/actions/workflows/ci.yml/badge.svg)](https://github.com/Paldom/promptimize/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![skills.sh](https://skills.sh/b/Paldom/promptimize)](https://skills.sh/Paldom/promptimize)
 
-Agent Skills for prompt optimization - tune prompts for the latest frontier models like Fable 5 and GPT 5.6, write effective goals and success criteria, and engineer agentic loops that converge.
+📝 **your prompt, goal or loop** → 🔎 **the model's current guide** → ✂️ **a rewrite with a reason per change** → 📏 **a before/after check on your own cases**
 
-Agent Skills for [Claude Code](https://code.claude.com/docs/en/skills) (and any
-[Agent Skills](https://agentskills.io)-compatible tool). Each skill is a folder under
-[`skills/`](skills/) with a single-purpose `SKILL.md`, trigger evals, and optional
-scripts/references — validated on every write, commit, and PR.
+Four [Agent Skills](https://agentskills.io) for developers who ship prompts to Claude and GPT models or leave coding agents running unattended. Prompt advice goes stale with every model release. These skills send the agent to the vendor's current guide first, then apply rules that carry their source and the date they were checked.
+
+## What you get
+
+- ✂️ **Shorter prompts that keep your rules.** Contradictions and dead scaffolding go; safety, compliance and format rules are frozen first.
+- 🔁 **Model migrations that do not break on day one.** Request parameters the new model rejects are found before the wording is touched.
+- 🎯 **Goals an agent cannot fake.** A checkable end state, a named check command, off-limits paths and a stop rule, inside the 4,000 characters `/goal` accepts.
+- 🛑 **Loops that end.** Caps in code, no-progress detection, an external check before "done", and recovery after a crash.
+- 📏 **An honest answer to "is it better?"** Paired comparisons, the number of cases you need, and judges tested against your own labels.
 
 ## Quick start
 
-Install with the [skills CLI](https://skills.sh) — auto-detects 70+ agents
-(Claude Code, Codex, Cursor, Copilot, pi, …):
+You need Node.js for `npx` and an agent that reads Agent Skills (Claude Code, Codex, Cursor and others). The skills are plain Markdown: no scripts, no API keys.
 
 ```bash
-npx skills add Paldom/promptimize                  # all detected agents
-npx skills add Paldom/promptimize -a codex -a pi   # or target specific agents
+npx skills add Paldom/promptimize
 ```
 
-Or with the [GitHub CLI](https://cli.github.com/manual/gh_skill_install) (≥ 2.90),
-including version-pinned installs from releases:
+Then ask in plain words, or call a skill by name:
 
-```bash
-gh skill install Paldom/promptimize
-gh skill install Paldom/promptimize <skill> --pin <tag>
+```text
+/optimize-prompt prompts/support.md for claude-opus-5-6, it ignores the refund rule
+/write-agent-goal migrate the test suite from jest to vitest tonight
+my agent keeps retrying the same failing command, make it stop
+is prompt B really better than prompt A? results are in results.csv
 ```
 
-Or as a Claude Code plugin:
+`/optimize-prompt` returns the new prompt with a table of what was removed, changed and added, the reason for each row, and the check to run. With no failing example it asks for two or three before it rewrites anything.
 
-```
-/plugin marketplace add Paldom/promptimize
-/plugin install promptimize@promptimize
-```
-
-Or copy a single skill into a project:
-
-```bash
-git clone https://github.com/Paldom/promptimize.git
-cp -r promptimize/skills/<skill-name> your-project/.claude/skills/
-```
-
-Then just describe the task — the skill activates on its description — or invoke it
-explicitly with `/<skill-name>`.
+| Other ways to install | Command |
+| --- | --- |
+| Specific agents | `npx skills add Paldom/promptimize -a claude-code -a codex` |
+| GitHub CLI 2.90 or newer | `gh skill install Paldom/promptimize` |
+| Claude Code plugin | `/plugin marketplace add Paldom/promptimize`, then `/plugin install promptimize@promptimize` |
 
 ## Skills
 
-| Skill | Description |
-| --- | --- |
-| [`optimize-prompt`](skills/optimize-prompt/) | Rewrites and tunes existing prompts for current frontier models — reasoning-vs-standard regime rules, contradiction removal, few-shot dosage, structured-output discipline, and a before/after check on every rewrite. |
-| [`write-agent-goal`](skills/write-agent-goal/) | Drafts the goal text for autonomous agent runs (`/goal`, unattended sessions): machine-checkable success conditions, evidence requirements, scope and permission limits, retry and budget exits. |
-| [`engineer-agent-loop`](skills/engineer-agent-loop/) | Designs and diagnoses agentic loops that converge: supervisor-enforced caps and terminal states, deterministic no-progress detection, external verifier gates, context and compaction budgets, crash recovery. |
-| [`evaluate-prompts`](skills/evaluate-prompts/) | Builds honest prompt evaluations: test sets from real failures, paired A/B comparisons with sample-size math, deterministic checks first, calibrated LLM judges with bias controls. |
+| Skill | Use it when | What you get | Try |
+| --- | --- | --- | --- |
+| [`optimize-prompt`](skills/optimize-prompt/) | A prompt misbehaves, is too long, or moves to another model | The rewritten prompt, a change table with reasons, the settings that replace prose, and a before/after check | `/optimize-prompt prompts/extract.md` |
+| [`evaluate-prompts`](skills/evaluate-prompts/) | You must decide between two prompts, or you do not trust your LLM judge | A test set plan or a verdict with effect size and confidence interval, the sample size you need, and a judge checked for position bias and chance agreement | `/evaluate-prompts did v2 beat v1?` |
+| [`write-agent-goal`](skills/write-agent-goal/) | An agent will work unattended, or a goal was "done" too early | A paste-ready goal: end state, check commands, limits, stop rules, and the shortcuts it closes | `/write-agent-goal remove every any in src/` |
+| [`engineer-agent-loop`](skills/engineer-agent-loop/) | An agent stalls, repeats itself, drifts or never stops, or you are designing one | A loop pattern with concrete caps, named end states, a verifier, a context plan and a recovery plan, or a diagnosis with the missing control | `/engineer-agent-loop agent.py never stops` |
 
-The four skills compose into a full improvement workflow — inventory → rewrite
-prompts → harden goals → engineer loops → verify with evals.
-[docs/setup-prompt.md](docs/setup-prompt.md) ships a paste-ready `/goal` that
-runs it end to end over a repository.
+They also run as one pass over a whole repository: inventory, prompts, goals, loops, then verification. [docs/setup-prompt.md](docs/setup-prompt.md) has the goal to paste; it makes no commits.
 
-## Repository structure
+## What changed in 2026
 
-```
-skills/                  # distributed skills, one folder per skill (SKILL.md + evals/ + scripts/)
-docs/                    # skill-authoring guide, eval methodology, deployment guide
-scripts/                 # deterministic validator used by hooks and CI
-skills.sh.json           # skills.sh repo-page customization (groupings)
-.claude/                 # agentic dev setup: hooks + bundled add-skill / publish-repo skills
-.claude-plugin/          # plugin + marketplace manifests (makes this repo installable)
-.local/                  # gitignored working area: sources, research, PROMPT.md (see below)
-```
+Advice that was right in spring can now fail the request. A few examples the skills check for, verified on 23 December 2026:
 
-## Working on this repo with an agent
+| Common habit | What happens now | Source |
+| --- | --- | --- |
+| "Set temperature to 0" | Error on Claude 4.7 and later and on GPT-6 with reasoning; ignored on Gemini 4 | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration), [OpenAI](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra), [Google](https://ai.google.dev/gemini-api/docs/prompting-strategies) |
+| Start the answer with `{` to force JSON | Error on Claude 4.6 and later | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
+| "Write down your reasoning first" | Current Claude models may refuse the request | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories) |
+| Trim old tool results to save context | Error on Opus 5.6, Sonnet 5.6 and Fable 5.2 when thinking is sent back; GPT-6.2 and later drop the reasoning that follows | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks), [OpenAI](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged) |
+| Trust `/goal` to judge the result | Claude Code uses a second model that reads only the conversation; in Codex the working model decides | [Claude Code](https://code.claude.com/docs/en/goal), [Codex](https://github.com/openai/codex/blob/main/codex-rs/tools/src/goal_spec.rs) |
 
-This repo is agent-native: canonical agent instructions live in
-[AGENTS.md](AGENTS.md) (CLAUDE.md imports it), hooks validate every `SKILL.md` on
-write, `make check` runs the full validator, and CI enforces the same gate on every
-PR. The bundled `add-skill` skill walks the eval-first authoring workflow described
-in [docs/skill-authoring.md](docs/skill-authoring.md). Maintainers drive sessions
-with their own (gitignored, personal) `.local/PROMPT.md` goal prompt.
+## Limits
 
-## Contributing
+- Model facts age quickly. Each one carries the date it was checked, and the skills tell the agent to fetch the current page. Without web access you get the December 2026 state, labelled as such.
+- The model notes cover Claude and OpenAI in depth, Gemini briefly, other vendors hardly at all.
+- A goal or a prompt can only ask. Hard limits, such as "never touch production", need permissions, a sandbox and caps in code; the skills say so in their output.
+- The skills have not been measured with and without yet. The method is in [docs/evals.md](docs/evals.md), and results will be recorded beside each skill.
+- Not for writing articles, choosing between models, scheduling jobs, or debugging ordinary code loops.
 
-Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the skill-proposal
-process, the authoring workflow, and the PR checklist. Please note the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+## Contributing and support
 
-## Support
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) has the proposal process and the PR checklist, and the [Code of Conduct](CODE_OF_CONDUCT.md) applies. Questions go to [SUPPORT.md](SUPPORT.md), bugs and ideas to the [issue templates](../../issues/new/choose), security problems privately as [SECURITY.md](SECURITY.md) describes.
 
-Questions, ideas, or something not working? Start with [SUPPORT.md](SUPPORT.md) —
-bugs and skill proposals have [issue templates](../../issues/new/choose), and
-security concerns go through [SECURITY.md](SECURITY.md) (never a public issue).
+Working on this repo: `skills/` holds the four skills with their eval cases, `docs/` the authoring and eval guides, `scripts/` the gate. `make check` runs it, and [AGENTS.md](AGENTS.md) has the rules for coding agents. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

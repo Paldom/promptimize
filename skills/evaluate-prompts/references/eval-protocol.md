@@ -1,7 +1,8 @@
 # Prompt Evaluation Protocol
 
 Verification protocol for prompt changes. Run this before believing — or shipping —
-any "improved" prompt. Numbers carry inline primary-source citations.
+any "improved" prompt. Study figures carry a source, re-checked 2026-12-23; numbers
+marked "default" are practice, not measurement.
 
 ## Contents
 
@@ -16,7 +17,7 @@ any "improved" prompt. Numbers carry inline primary-source citations.
 
 ## Minimum bar (quick checklist)
 
-- [ ] Eval set built from 30–100 real failures, not synthetic
+- [ ] Eval set built from 30–100 real cases, not synthetic; verdict set untouched by the rewrite
 - [ ] Deterministic scorers wherever possible; judge only where unavoidable
 - [ ] Paired runs on identical inputs; positions swapped for pairwise
 - [ ] Boolean per-criterion scoring with evidence quotes, no Likert
@@ -72,22 +73,24 @@ any "improved" prompt. Numbers carry inline primary-source citations.
 
 ## 4. LLM-judge pitfalls
 
-- Raw judge–human agreement overstates chance-corrected Cohen's kappa by
-  33.8–41.3pp on MT-Bench (~541K judgments, 21 judges across 9 providers) —
-  "Reliability without Validity" ([arXiv 2606.19544](https://arxiv.org/pdf/2606.19544)).
-  Report TPR/TNR + kappa, never raw agreement.
-- Consistency is not correctness (the paper's "consistency–bias paradox"):
-  Qwen3-8B shows 0.992 test-retest self-consistency yet the study's worst
-  position bias (0.192) — same paper.
-- Frontier judges (Gemini-2.5-Pro, GPT-5) fail to maintain consistent
-  preferences in ~25% of difficult cases — "Are We on the Right Way to
+- Raw agreement includes agreement by chance. Cohen's kappa removes it:
+  κ = (p_o − p_e) / (1 − p_e). Example: 90% of items are good and the judge always
+  says "pass" → 90% agreement, κ = 0, TNR = 0. Report TPR/TNR + kappa, never raw
+  agreement alone. (A widely quoted figure of 33–41 points of "kappa deflation"
+  comes from arXiv 2606.19544, which arXiv withdrew in November 2026 for not meeting
+  its content standards. Do not cite it.)
+- Consistency is not correctness: a judge that always picks the first answer
+  repeats itself perfectly. Measure test-retest and position bias separately.
+- The best judges in one 2025 study (Gemini-2.5-Pro, GPT-5) failed to keep
+  consistent preferences in nearly a quarter of difficult cases — "Are We on the Right Way to
   Assessing LLM-as-a-Judge?" (Sage suite,
   [arXiv 2512.16041](https://arxiv.org/pdf/2512.16041)). Self-generated rubrics
   cut inconsistency by 16.1% / 11.0%.
-- Human raters themselves agree only 63% (MT-Bench) / 66% (AlpacaFarm) vs 50%
-  random — Zheng et al. 2023, as cited by arXiv 2512.16041. Do not demand more
-  from a judge than humans achieve; ~85% judge–human agreement is an upper
-  bound under favorable conditions, not a guarantee.
+- Human raters disagree too, and the number depends on how ties count. MT-Bench:
+  human–human 63% with ties, 81% without; GPT-4 against humans 66% with ties, 85%
+  without ([arXiv 2306.05685](https://arxiv.org/abs/2306.05685), Table 5). State the
+  convention, measure your own raters' agreement first, and use it as the ceiling
+  for the judge.
 - Position bias: always run both orderings (swap A/B positions); require ≥80%
   swap-consistency, otherwise move to a stronger judge. The bias is driven by
   quality gap, not response length
@@ -95,28 +98,59 @@ any "improved" prompt. Numbers carry inline primary-source citations.
 - Calibrate the judge against 100–250 human-labeled examples (minimum 30 for a
   sanity check); gate at ≥80% agreement AND report the chance-corrected
   kappa / TPR-TNR alongside it — the agreement gate is a screen, never the
-  reliability claim (see kappa deflation above). Thresholds are defaults to
+  reliability claim (see chance agreement above). Thresholds are defaults to
   tune.
 - Judge hygiene: different — ideally stronger — model family than the
-  generator; blind to variant identity; pin the judge version; re-calibrate on
-  any change; spot-check 5–10% of production scores.
+  generator; blind to variant identity; pin the exact model ID, not a moving
+  alias; re-calibrate on any change; spot-check 5–10% of production scores.
+- No temperature knob: Claude 4.7 and later and GPT-6 with reasoning reject
+  `temperature`. Estimate judge noise by scoring a sample twice at a fixed effort
+  level, and record that level.
+- Ask the judge for a verdict and a short quote as evidence, not for its
+  reasoning: a `reasoning` field can get the request refused on current Claude
+  models
+  ([refusal categories](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories)).
 - Judge cost control: cascade — a cheap judge scores the bulk, a frontier judge
   re-scores only the disagreements.
 - Benchmarks fail too: OpenAI's audit found ~30% of SWE-Bench Pro's 731 public
   tasks broken
-  ([openai.com](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)),
-  and the same model can shift up to 14 rank positions between benchmarks.
+  ([openai.com](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)).
   Audit any external benchmark before trusting deltas on it.
 
 ## 5. Statistics when it matters
 
-- Sample-size planning (binary metric, 60% baseline): ~200/variant for a
-  10pp lift, ~800 for 5pp, ~5,000 for 2pp — order-of-magnitude figures from
-  a practitioner guide (masterprompting.net); assumptions (sidedness,
-  pairing, power) move them severalfold — two independent arms at 80% power
-  need roughly 350+/arm for 10pp. Run a parameterized power calculation;
-  paired designs need less, driven by discordance. 50 binary cases resolve
-  only 10–15pp swings.
+- Sample-size planning (binary metric, 60% baseline, two-sided α 0.05, 80%
+  power). "Discordance" is the share of cases where the two prompts get a
+  different result; estimate it on the first 30–50 cases.
+
+  | Lift to detect | Independent arms, cases per arm | Paired, 20% discordance, cases in total | Paired, 10% discordance |
+  |---|---|---|---|
+  | 10 points | 354 | 155 | — |
+  | 5 points | 1,468 | 626 | 312 |
+  | 2 points | 9,333 | 3,923 | 1,960 |
+
+  Rules of thumb of ~200, ~800 and ~5,000 per variant circulate; they are about
+  half of what the independent design needs.
+- What a small set can see at 80% power: 50 cases ≈ 27 points unpaired, 18 points
+  paired at 20% discordance; 20 cases ≈ 43 and 28 points. Below that, "no
+  difference found" means "could not have found one".
+- Compute it for your own numbers (Python standard library):
+
+  ```python
+  from math import ceil, sqrt
+  from statistics import NormalDist
+  z = NormalDist().inv_cdf
+
+  def n_independent(p1, p2, alpha=0.05, power=0.8):  # per arm
+      spread = p1 * (1 - p1) + p2 * (1 - p2)
+      return ceil((z(1 - alpha / 2) + z(power)) ** 2 * spread / (p1 - p2) ** 2)
+
+  def n_paired(lift, discordance, alpha=0.05, power=0.8):  # total cases, McNemar
+      a, b = z(1 - alpha / 2) * sqrt(discordance), z(power) * sqrt(discordance - lift**2)
+      return ceil((a + b) ** 2 / lift**2)
+
+  print(n_independent(0.60, 0.70), n_paired(0.10, 0.20))  # 354 155
+  ```
 - No peeking: checking p<0.05 every 10 samples and stopping early inflates the
   false-positive rate to ~30% (reported). Pre-commit N before the run.
 - Unit of analysis is the case: repeated generations per case are clustered,

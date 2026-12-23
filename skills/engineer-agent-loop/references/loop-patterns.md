@@ -48,10 +48,13 @@ Upgrade signals (ReAct → plan-and-execute):
 - **Plan-and-Solve** — ACL 2023, https://arxiv.org/abs/2305.04091. Explicit
   plan-then-solve prompting.
 - **Anthropic, "Building Effective Agents"** —
-  https://www.anthropic.com/engineering/building-effective-agents. The
-  canonical agent loop: **gather context → take action → verify work →
-  repeat**. Workflow taxonomy includes orchestrator-workers,
-  evaluator-optimizer, and parallelization.
+  https://www.anthropic.com/engineering/building-effective-agents. Workflow
+  taxonomy: orchestrator-workers, evaluator-optimizer, parallelization and
+  others.
+- **Anthropic, "Building agents with the Claude Agent SDK"** —
+  https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk.
+  The loop most coding agents run: **gather context → take action → verify
+  work → repeat**.
 - **Anthropic multi-agent research system** —
   https://www.anthropic.com/engineering/built-multi-agent-research-system
   (2025-06-13). Orchestrator-worker in production: an Opus 4 lead with
@@ -99,7 +102,7 @@ Upgrade signals (ReAct → plan-and-execute):
   subtasks.
 - Use orchestrator-worker only when subtasks cannot be predicted until runtime
   (Anthropic's criterion,
-  https://www.anthropic.com/engineering/built-multi-agent-research-system).
+  https://www.anthropic.com/engineering/building-effective-agents).
   Fixed, predictable subtasks → hardcode the decomposition and parallelize; no
   orchestrator.
 - Parallelize independent tool calls; the price is dependency tracking and
@@ -108,6 +111,12 @@ Upgrade signals (ReAct → plan-and-execute):
   reasoning, is the measured bottleneck.
 - Budget the escalation honestly: the flagship 90.2% improvement (§2) cost
   ~15x the tokens.
+- How many workers: start with 3–5 in parallel (§2) and give each one a scope, an
+  output format, a step cap and a stop rule. A worker stops when its scope is
+  covered or its cap is hit, and returns findings either way; the orchestrator
+  stops when a round adds nothing new. Current models differ in how readily they
+  delegate, so state when delegation is worth it instead of asking for "more
+  subagents".
 
 ## 6. Loops vs graphs vs durable execution
 
@@ -143,6 +152,28 @@ The maximal "control flow in code" position: the entire outer loop is bash.
   ```bash
   while :; do cat PROMPT.md | claude-code ; done
   ```
+
+- As written it has no exit: no cap, no budget, no check. The bounded form keeps
+  the idea (fresh context per pass, state in files) and moves the stop into code:
+
+  ```bash
+  state() { { git rev-parse HEAD; git diff HEAD
+    git ls-files -o --exclude-standard -z | xargs -0 shasum; } | shasum; }
+  old=$(state)
+  for i in $(seq 1 20); do
+    timeout 1800 claude -p "$(cat PROMPT.md)" --permission-mode auto \
+      --max-turns 200 --max-budget-usd 5 || echo "pass $i ended early" >&2
+    ./check.sh && { echo "SUCCESS after $i"; exit 0; }
+    new=$(state)
+    [ "$new" = "$old" ] && { echo "FAILED: no progress" >&2; exit 1; }
+    old=$new
+  done
+  echo "BUDGET_EXHAUSTED" >&2; exit 2
+  ```
+
+  `check.sh` is the external verifier (tests, type checker, build). Run it in a
+  container or a throwaway worktree. macOS has no `timeout`; use `gtimeout` from
+  coreutils.
 
 - Ralph's rules: one task per loop; allocate specs/plans deterministically;
   search the codebase before assuming something is unimplemented; NO

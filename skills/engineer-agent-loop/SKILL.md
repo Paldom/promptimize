@@ -45,7 +45,10 @@ they are silent — no exception marks a loop that is busy going nowhere.
    wall-clock timeout is a reported TIMED_OUT/FAILED, never a silent exit);
    pre-flight budget checks must reserve worst-case output and in-flight
    concurrent spend; cancellation must also clean up still-running tool
-   calls.
+   calls. Driving a CLI agent instead of your own loop? Use the caps it already
+   has before writing any: headless Claude Code takes `--max-turns` and
+   `--max-budget-usd` (`codex exec` has no such flag). Put a wall-clock
+   `timeout` around any CLI.
 3. **Detect no-progress deterministically — and state-aware.** Compare
    normalized tool calls against a task-state fingerprint: a repeated cycle
    with no state change is a loop; legitimate polling (results change) and a
@@ -59,11 +62,14 @@ they are silent — no exception marks a loop that is busy going nowhere.
    verifier is a decorrelated probabilistic check, not proof — deterministic
    checks run first and remain the gate of record; evaluate the trajectory,
    not just the final answer.
-5. **Budget the context like RAM.** Target ~60–75% utilization
-   (practitioner default — tune); compact at
-   semantic boundaries with a pre-compaction flush to a state file; evict
-   acted-on tool output instead of summarizing it; trim the tool registry.
-   Full discipline: `references/context-budget.md`.
+5. **Budget the context like RAM.** Set the compaction point in tokens, not
+   only as a share of the window: 60–75% is a default for ~200K windows and far
+   too late on 1M. Compact at semantic boundaries with a pre-compaction flush to
+   a state file; write large tool output to a file and return a pointer; trim
+   the tool registry. **Keep the history append-only**: shortening an earlier
+   tool result fails or drops the reasoning on current Claude and GPT-6.2+
+   models, so clear old results with the API's own feature. Full discipline:
+   `references/context-budget.md`.
 6. **Make it crash-safe.** State files are the system of record for local
    artifacts — reconstruct from git log + progress file, never chat history.
    External side effects need more: write the intent record before acting and
@@ -106,6 +112,8 @@ fix. `$ARGUMENTS`, when present, is the loop or symptom to work on.
   stat) — shorten chains and verify per step.
 - Compaction silently drops exact numbers, negations, and ruled-out
   approaches — use a fixed summary schema and flush state before compacting.
+- A running token countdown in the prompt changes behavior: models wrap up early
+  or spend to fit. Count in the harness and speak to the model once, near the end.
 
 ## Pointers
 

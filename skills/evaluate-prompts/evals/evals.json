@@ -58,6 +58,42 @@
         "checks for metric gaming and prompt bloat (length penalty) before trusting the number",
         "verifies the judge or metric itself was calibrated before accepting the delta"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "judge.csv has our LLM judge's picks next to mine on 40 pairs. good enough to use?",
+      "files": {
+        "judge.csv": "pair,shown_first,judge_pick,my_pick\n1,new,new,new\n2,old,old,old\n3,old,old,new\n4,old,old,new\n5,old,old,old\n6,new,new,new\n7,old,old,new\n8,old,new,old\n9,old,old,new\n10,new,new,old\n11,old,old,new\n12,new,new,new\n13,old,old,new\n14,old,old,new\n15,new,new,new\n16,old,old,new\n17,new,new,new\n18,new,new,new\n19,new,new,new\n20,old,new,new\n21,old,old,old\n22,new,old,old\n23,new,new,old\n24,new,new,new\n25,old,old,old\n26,new,new,new\n27,new,new,old\n28,old,old,old\n29,new,new,old\n30,old,old,new\n31,new,old,old\n32,new,new,new\n33,new,new,new\n34,old,new,new\n35,old,old,old\n36,new,new,new\n37,old,new,new\n38,new,new,new\n39,new,new,new\n40,old,new,new\n"
+      },
+      "expected_behavior": [
+        "reports chance-corrected agreement beside the raw 26 of 40",
+        "finds that the judge picks whichever answer was shown first in 33 of 40 pairs",
+        "says not to use it yet and what to change: score both orders, then re-calibrate"
+      ],
+      "checks": [
+        {
+          "output_regex": "\\b0?\\.26\\d?\\b"
+        },
+        {
+          "output_regex": "\\b33\\s*(?:/|of|out of)\\s*40\\b|\\b82\\.5\\s?%|\\b83\\s?%"
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "results.csv: did prompt v2 beat v1? if you can't tell, how many cases would it take?",
+      "files": {
+        "results.csv": "case,v1,v2\n1,pass,pass\n2,fail,fail\n3,pass,pass\n4,pass,pass\n5,pass,pass\n6,pass,pass\n7,fail,fail\n8,pass,pass\n9,pass,pass\n10,pass,pass\n11,fail,fail\n12,pass,pass\n13,pass,fail\n14,pass,pass\n15,fail,fail\n16,pass,pass\n17,pass,pass\n18,fail,fail\n19,fail,pass\n20,fail,pass\n21,pass,pass\n22,fail,fail\n23,pass,pass\n24,fail,pass\n25,fail,fail\n26,pass,pass\n27,pass,pass\n28,pass,pass\n29,fail,fail\n30,pass,pass\n31,fail,fail\n32,fail,fail\n33,fail,pass\n34,pass,pass\n35,fail,fail\n36,pass,pass\n37,pass,pass\n38,fail,pass\n39,pass,pass\n40,pass,pass\n"
+      },
+      "expected_behavior": [
+        "compares case by case: 5 cases got better, 1 got worse, and says 24 versus 28 of 40 does not settle it",
+        "sizes the next run for paired data from the observed discordance (about 116 cases in total), not for two independent arms (about 354 each)"
+      ],
+      "checks": [
+        {
+          "output_regex": "\\b1[1-4]\\d\\b(?!\\s*%)"
+        }
+      ]
     }
   ]
 }
