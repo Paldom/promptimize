@@ -7,6 +7,9 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+### Added
+- README: results with and without each skill, the ones without a difference included.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

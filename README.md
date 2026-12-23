@@ -77,7 +77,7 @@ Advice that was right in spring can now fail the request. A few examples the ski
 - Model facts age quickly. Each one carries the date it was checked, and the skills tell the agent to fetch the current page. Without web access you get the December 2026 state, labelled as such.
 - The model notes cover Claude and OpenAI in depth, Gemini briefly, other vendors hardly at all.
 - A goal or a prompt can only ask. Hard limits, such as "never touch production", need permissions, a sandbox and caps in code; the skills say so in their output.
-- How much the skills improve an agent's result has not been measured yet, only whether two of them load when they should. The method is in [docs/evals.md](docs/evals.md), the records are beside each skill.
+- Measured on two short tasks per skill, five runs with it and five without (Claude Sonnet 5.6, 23 December 2026): `optimize-prompt` passed 10 of 10 against 5 of 10. `engineer-agent-loop` passed 8 against 5, too close to call. `evaluate-prompts` (10 against 10) and `write-agent-goal` (5 against 4) showed no difference on these tasks. Method: [docs/evals.md](docs/evals.md); records: `evals/evidence.jsonl` beside each skill.
 - Not for writing articles, choosing between models, scheduling jobs, or debugging ordinary code loops.
 
 ## Contributing and support
