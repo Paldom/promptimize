@@ -1,6 +1,6 @@
 ---
 name: evaluate-prompts
-description: Builds standalone prompt evaluations - test sets from real failures, paired A/B comparisons with sample-size math, deterministic checks before LLM judges, judge calibration and bias controls. Use when asked which prompt is better, to A/B test or benchmark prompts, or to set up LLM-as-judge scoring. Not for rewriting prompt text, agent goals, or loop runtime design.
+description: Finds out whether one prompt really beats another and whether an LLM judge can be trusted - test sets from real failures, paired A/B comparisons, sample size, judge calibration, regressions after a model or prompt change. Use when asked which of two prompts is better, whether a prompt change helped, which cases it broke, how many test cases are enough, to A/B test, benchmark or evaluate prompts, or to set up, check or fix LLM-as-judge scoring. Not for rewriting prompt text, agent goals, or loop runtime design.
 argument-hint: <prompts to compare or eval question>
 ---
 
