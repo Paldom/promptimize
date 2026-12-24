@@ -22,7 +22,7 @@ Four [Agent Skills](https://agentskills.io) for developers who ship prompts to C
 - 🔁 **Model migrations that do not break on day one.** Request parameters the new model rejects are found before the wording is touched.
 - 🎯 **Goals an agent cannot fake.** A checkable end state, a named check command, off-limits paths and a stop rule, inside the 4,000 characters `/goal` accepts.
 - 🛑 **Loops that end.** Caps in code, no-progress detection, an external check before "done", and recovery after a crash.
-- 📏 **An honest answer to "is it better?"** Paired comparisons, the number of cases you need, and judges tested against your own labels.
+- 📏 **An honest answer to "is it better?"** Paired comparisons, the number of cases you need, which cases an upgrade really broke, and judges tested against your own labels.
 
 ## Quick start
 
@@ -53,8 +53,8 @@ is prompt B really better than prompt A? results are in results.csv
 
 | Skill | Use it when | What you get | Try |
 | --- | --- | --- | --- |
-| [`optimize-prompt`](skills/optimize-prompt/) | A prompt misbehaves, is too long, or moves to another model | The rewritten prompt, a change table with reasons, the settings that replace prose, and a before/after check | `/optimize-prompt prompts/extract.md` |
-| [`evaluate-prompts`](skills/evaluate-prompts/) | You must decide between two prompts, or you do not trust your LLM judge | A test set plan or a verdict with effect size and confidence interval, the sample size you need, and a judge checked for position bias and chance agreement | `/evaluate-prompts did v2 beat v1?` |
+| [`optimize-prompt`](skills/optimize-prompt/) | A prompt misbehaves, needs a review, is too long, or moves to another model | The rewritten prompt, a change table with reasons, the settings that replace prose, and a before/after check | `/optimize-prompt prompts/extract.md` |
+| [`evaluate-prompts`](skills/evaluate-prompts/) | You must decide between two prompts, a new model changed the results, or you do not trust your LLM judge | A test set plan or a verdict with effect size and confidence interval, the sample size you need, the cases to run again before you call them broken, and a judge checked for position bias, wording and chance agreement | `/evaluate-prompts did v2 beat v1?` |
 | [`write-agent-goal`](skills/write-agent-goal/) | An agent will work unattended, or a goal was "done" too early | A paste-ready goal: end state, check commands, limits, stop rules, and the shortcuts it closes | `/write-agent-goal remove every any in src/` |
 | [`engineer-agent-loop`](skills/engineer-agent-loop/) | An agent stalls, repeats itself, drifts or never stops, or you are designing one | A loop pattern with concrete caps, named end states, a verifier, a context plan and a recovery plan, or a diagnosis with the missing control | `/engineer-agent-loop agent.py never stops` |
 
@@ -62,7 +62,7 @@ They also run as one pass over a whole repository: inventory, prompts, goals, lo
 
 ## What changed in 2026
 
-Advice that was right in spring can now fail the request. A few examples the skills check for, verified on 23 December 2026:
+Advice that was right in spring can now fail the request. A few examples the skills check for, verified on 23 and 24 December 2026:
 
 | Common habit | What happens now | Source |
 | --- | --- | --- |
@@ -70,6 +70,8 @@ Advice that was right in spring can now fail the request. A few examples the ski
 | Start the answer with `{` to force JSON | Error on Claude 4.6 and later | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) |
 | "Write down your reasoning first" | Current Claude models may refuse the request | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories) |
 | Trim old tool results to save context | Error on Opus 5.6, Sonnet 5.6 and Fable 5.2 when thinking is sent back; GPT-6.2 and later drop the reasoning that follows | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks), [OpenAI](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged) |
+| Tune a prompt for GPT-4o or GPT-4.1 | Both, and their mini versions, stop on 14 January 2027 | [OpenAI](https://developers.openai.com/api/docs/deprecations) |
+| Turn on automatic caching for "same rules, new ticket" | Every call pays for a cache write and none reads it, until the breakpoint sits right after the rules | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) |
 | Trust `/goal` to judge the result | Claude Code uses a second model that reads only the conversation; in Codex the working model decides | [Claude Code](https://code.claude.com/docs/en/goal), [Codex](https://github.com/openai/codex/blob/main/codex-rs/tools/src/goal_spec.rs) |
 
 ## Limits
@@ -77,7 +79,8 @@ Advice that was right in spring can now fail the request. A few examples the ski
 - Model facts age quickly. Each one carries the date it was checked, and the skills tell the agent to fetch the current page. Without web access you get the December 2026 state, labelled as such.
 - The model notes cover Claude and OpenAI in depth, Gemini briefly, other vendors hardly at all.
 - A goal or a prompt can only ask. Hard limits, such as "never touch production", need permissions, a sandbox and caps in code; the skills say so in their output.
-- Measured on two short tasks per skill, five runs with it and five without (Claude Sonnet 5.6, 23 December 2026): `optimize-prompt` passed 10 of 10 against 5 of 10. `engineer-agent-loop` passed 8 against 5, too close to call. `evaluate-prompts` (10 against 10) and `write-agent-goal` (5 against 4) showed no difference on these tasks. Method: [docs/evals.md](docs/evals.md); records: `evals/evidence.jsonl` beside each skill.
+- Measured with and without each skill, five runs per task (Claude Sonnet 5.6, 23 and 24 December 2026). `optimize-prompt` passed 15 of 15 against 5 of 15, `evaluate-prompts` 19 of 20 against 10 of 20. `engineer-agent-loop` passed 8 of 10 against 5, too close to call; `write-agent-goal` 5 of 10 against 4, no difference shown. These are few and short tasks, and three of them were added because the previous version failed them. Method: [docs/evals.md](docs/evals.md); records: `evals/evidence.jsonl` beside each skill.
+- A skill only helps when the agent loads it. On eight requests per skill that its author never saw, `evaluate-prompts` and `write-agent-goal` loaded for seven, `engineer-agent-loop` for six, `optimize-prompt` for three. For that one, type `/optimize-prompt` to be sure. None loaded when it should not.
 - Not for writing articles, choosing between models, scheduling jobs, or debugging ordinary code loops.
 
 ## Contributing and support

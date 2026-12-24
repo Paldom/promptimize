@@ -7,6 +7,37 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+### Added
+- `optimize-prompt`: checks first whether the target model is about to be shut down, with the
+  dates (GPT-4o and GPT-4.1 stop on 14 January 2027) and the pages to look them up.
+- `optimize-prompt`: prompt caching. Where the breakpoint goes when only the end of the request
+  changes, the minimum length per model, and why a shorter prompt can cost more.
+- `optimize-prompt`: treats schema and tool descriptions as part of the prompt, puts evidence
+  before the answer, expects up to a third more tokens on newer Claude models, and keeps one
+  "work it out" line for number-only answers on Opus 5.6.
+- `evaluate-prompts`: "which cases did the upgrade break?" One run per case cannot say. The skill
+  now calls flips suspects, does not clear the other cases, and asks for repeated runs.
+- `evaluate-prompts`: tests whether a judge changes its verdict when its question is reworded.
+
+### Changed
+- `optimize-prompt` also loads for prompt reviews and short questions about prompting. It missed
+  1 of 12 listed requests, the old description 4. On 8 unseen requests nothing changed: both
+  missed 5, often because the agent's built-in `claude-api` skill loaded instead.
+- `evaluate-prompts` also loads for "is this gain real?" and "can I trust this judge?". It missed
+  0 of 13 listed requests, the old description 2; on 8 unseen ones 1 against 2.
+- README: new results with and without each skill, and how often each one loads.
+
+### Fixed
+- `optimize-prompt`: a cache write with the long lifetime costs 2× plain input on Claude (1 hour)
+  and 2.5× on OpenAI (12 hours). The notes said 1.25× for every lifetime.
+- `optimize-prompt`: removed a cutoff for the number of examples that had no source.
+
+Each new behavior was tested on a case the previous version failed in 5 of 5 runs; the new one
+passed 5 of 5 (Claude Sonnet 5.6). `write-agent-goal` and `engineer-agent-loop` did not change:
+no tested request showed a gap to fix.
+
 ## [0.1.1] - 2026-12-23
 
 ### Added

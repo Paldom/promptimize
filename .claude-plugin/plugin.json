@@ -1,7 +1,7 @@
 {
   "name": "promptimize",
   "description": "Agent skills for people who ship prompts to Claude and GPT models: tune a prompt for the exact model you run, compare two prompts honestly, write goals an unattended agent cannot fake, and build agent loops that stop.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "Paldom",
     "url": "https://github.com/Paldom"
