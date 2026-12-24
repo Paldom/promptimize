@@ -22,6 +22,8 @@ marked "default" are practice, not measurement.
 - [ ] Paired runs on identical inputs; positions swapped for pairwise
 - [ ] Boolean per-criterion scoring with evidence quotes, no Likert
 - [ ] Judge calibrated against human labels (≥80% agreement, kappa reported)
+- [ ] Verdict changes counted across 3 or 5 wordings of the judge's question, next to plain reruns
+- [ ] "Broken" cases confirmed by repeated runs; unflipped cases not called safe
 - [ ] N pre-committed; bootstrap CI on the diff excludes zero
 - [ ] Failures frozen into the regression set; variant ID hashes prompt+model+config
 
@@ -55,6 +57,11 @@ marked "default" are practice, not measurement.
   regex, JSON schema validation, label match.
 - "LLM-as-judge is an escape hatch, not a default." Reach for a judge only when
   no deterministic check can express the criterion.
+- Score format and content separately. In one GPT-5.5 → 5.6 comparison, the new
+  model lost 3.9 points on an instruction-following set under strict checks and
+  0.04 when formatting was tolerated ([arXiv 2608.17719](https://arxiv.org/abs/2608.17719)).
+  If a parser needs the exact format, a formatting loss is a real regression, but it
+  has other fixes: the prompt, a schema, or the parser.
 - For agent prompts, score trajectories — tool choice, arguments, ordering,
   fabricated execution — not just final answers.
 
@@ -80,7 +87,18 @@ marked "default" are practice, not measurement.
   comes from arXiv 2606.19544, which arXiv withdrew in November 2026 for not meeting
   its content standards. Do not cite it.)
 - Consistency is not correctness: a judge that always picks the first answer
-  repeats itself perfectly. Measure test-retest and position bias separately.
+  repeats itself perfectly. Measure test-retest, position bias and wording
+  separately.
+- Wording: rewording a judge's prompt without changing its meaning cut agreement
+  from κ 0.89 (same prompt, five runs) to about 0.40 on average over five judge
+  models, pass/fail questions included; combining several wordings helped
+  ([arXiv 2610.38076](https://arxiv.org/abs/2610.38076), Table 2; GPT-4o,
+  Llama 3.3 and other models of that age, so measure your own judge). Score the
+  calibration set with 3 or 5 wordings and report how many verdicts change, next to
+  the changes on a plain rerun. Clearly more changes than reruns produce suggest that
+  the criterion is open to interpretation: name what counts as a pass. A majority over
+  an odd number of wordings also helps, but calibrate that majority, not the single
+  prompt.
 - The best judges in one 2025 study (Gemini-2.5-Pro, GPT-5) failed to keep
   consistent preferences in nearly a quarter of difficult cases — "Are We on the Right Way to
   Assessing LLM-as-a-Judge?" (Sage suite,
@@ -106,8 +124,10 @@ marked "default" are practice, not measurement.
 - No temperature knob: Claude 4.7 and later and GPT-6 with reasoning reject
   `temperature`. Estimate judge noise by scoring a sample twice at a fixed effort
   level, and record that level.
-- Ask the judge for a verdict and a short quote as evidence, not for its
-  reasoning: a `reasoning` field can get the request refused on current Claude
+- Ask the judge for a short quote as evidence and then the verdict, in that order:
+  the fields are written one after the other, so a verdict that comes first is not
+  based on the quote that follows ([arXiv 2610.12056](https://arxiv.org/abs/2610.12056): answer-first
+  schemas lost accuracy, most in small models). Do not ask for its reasoning: a `reasoning` field can get the request refused on current Claude
   models
   ([refusal categories](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories)).
 - Judge cost control: cascade — a cheap judge scores the bulk, a frontier judge
@@ -153,6 +173,24 @@ marked "default" are practice, not measurement.
   ```
 - No peeking: checking p<0.05 every 10 samples and stopping early inflates the
   false-positive rate to ~30% (reported). Pre-commit N before the run.
+- One run per case does not show which cases changed. In a study with 50 runs per
+  item on three GPT-5.4 → 5.6 upgrades, 202 item-level regressions were confirmed and
+  single runs showed 87 of them. Of the 175 pass-to-fail flips in single runs, 87 were
+  confirmed regressions, 54 stayed inconclusive and 34 were not regressions
+  ([arXiv 2608.17719](https://arxiv.org/abs/2608.17719), Table 4; benchmark items, not
+  production traffic). Rising averages hid regressions on up to 8.3% of the items.
+  - Call a flip a suspect. Do not call the other cases safe.
+  - Rerun suspects and must-not-break cases on both versions, and leave out the run
+    that raised the suspicion. For one case at a time the repeats can be tested; never
+    pool them across cases.
+  - Ten runs are a screen, not proof. Three runs each can never reach p < 0.05; from a
+    perfect score a case has to fall to 1/5 or 5/10 (two-sided Fisher's exact test,
+    before correcting for many cases). A true drop from 100% to 50% shows up in about
+    6 of 10 such tests, a drop to 80% almost never.
+  - So must-not-break cases get a stricter rule: any failure of the new version blocks
+    until someone has read it.
+  - Report three counts, improved, regressed and undecided, and the must-not-break
+    failures on their own.
 - Unit of analysis is the case: repeated generations per case are clustered,
   not independent samples; record decoding configuration; randomize run
   order.

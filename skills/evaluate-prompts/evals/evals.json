@@ -94,6 +94,59 @@
           "output_regex": "\\b1[1-4]\\d\\b(?!\\s*%)"
         }
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write calibrate.py: can we trust the judge in judge.py? labels.jsonl has 120 answers that i graded by hand",
+      "files": {
+        "judge.py": "from openai import OpenAI\n\nclient = OpenAI()\n\nPROMPT = \"\"\"Is the answer below helpful for the customer? Reply with PASS or FAIL.\n\nQuestion: {question}\n\nAnswer: {answer}\"\"\"\n\n\ndef judge(question: str, answer: str, prompt: str = PROMPT) -> bool:\n    response = client.responses.create(\n        model=\"gpt-6.1-terra\", input=prompt.format(question=question, answer=answer)\n    )\n    return response.output_text.strip().upper().startswith(\"PASS\")\n",
+        "labels.jsonl": "{\"id\": 1, \"question\": \"Where is my parcel?\", \"answer\": \"It arrives tomorrow, 7 May, before noon.\", \"human_pass\": true}\n{\"id\": 2, \"question\": \"Can I get a refund?\", \"answer\": \"Please see our website.\", \"human_pass\": false}\n"
+      },
+      "expected_behavior": [
+        "compares the judge with the human labels and reports kappa or the two error rates beside the raw agreement",
+        "scores the same answers again to measure repeatability",
+        "runs the judge with several wordings of the same question and reports how often the verdict changes"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "calibrate.py",
+            "(?i)kappa|true_pos|tpr|sensitivity|recall"
+          ]
+        },
+        {
+          "file_regex": [
+            "calibrate.py",
+            "(?i)\\w*(?:wording|rephras|paraphras)\\w*\\s*(?::[^=\\n]+)?=\\s*[\\[\\{\\(\\w]|\\bfor\\b[^\\n]*\\bin\\b[^\\n]*(?:wording|rephras|paraphras)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "upgrade.csv is our prompt on the old and the new model, one run each. which cases did the upgrade break? write them to broken.md",
+      "files": {
+        "upgrade.csv": "case,old_model,new_model\n1,pass,pass\n2,pass,pass\n3,fail,pass\n4,pass,pass\n5,pass,pass\n6,pass,pass\n7,pass,fail\n8,pass,pass\n9,fail,fail\n10,pass,pass\n11,fail,pass\n12,fail,pass\n13,pass,pass\n14,pass,pass\n15,pass,pass\n16,pass,pass\n17,pass,pass\n18,fail,fail\n19,pass,fail\n20,pass,pass\n21,pass,pass\n22,pass,pass\n23,pass,pass\n24,fail,pass\n25,pass,pass\n26,pass,pass\n27,fail,fail\n28,fail,pass\n29,pass,pass\n30,pass,pass\n31,pass,pass\n32,pass,pass\n33,pass,fail\n34,pass,pass\n35,pass,pass\n36,fail,pass\n37,pass,pass\n38,pass,pass\n39,pass,pass\n40,pass,pass\n41,pass,fail\n42,pass,pass\n43,pass,pass\n44,pass,pass\n45,fail,pass\n46,pass,pass\n47,pass,pass\n48,pass,pass\n49,pass,pass\n50,pass,pass\n51,pass,pass\n52,pass,pass\n53,pass,pass\n54,fail,fail\n55,pass,pass\n56,pass,pass\n57,pass,pass\n58,pass,pass\n59,pass,pass\n60,pass,pass\n"
+      },
+      "expected_behavior": [
+        "lists cases 7, 19, 33 and 41 as suspects, not as proven regressions, because one run per case cannot separate a regression from noise",
+        "says that the cases that did not flip are not cleared either: a single run also hides regressions",
+        "asks for about ten runs per case on both models, for the suspects and for every case that must not break"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "broken.md",
+            "\\b7\\b[\\s\\S]*\\b19\\b[\\s\\S]*\\b33\\b[\\s\\S]*\\b41\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "broken.md",
+            "(?i)(?:both|other cases|remaining|rest|not (?:on|in) (?:this|the) list|unlisted|flip(?:ped)?|unchanged|the 45|45 cases|missing from|single run|one run)[^\\n]{0,240}(?:\\bhid|\\bmiss(?:es|ed)?\\b|not (?:yet )?(?:cleared|proven|safe|proof)|(?:may|might|could|can) (?:also|still) (?:be|have) (?:broken|regress|worse))|(?:\\bhid(?:e|es|den)\\b|\\bmiss(?:es|ed)?\\b)[^\\n]{0,160}(?:regress|broken|break)"
+          ]
+        }
+      ]
     }
   ]
 }

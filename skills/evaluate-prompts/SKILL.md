@@ -49,12 +49,25 @@ an N too small to detect anything, and a shipped regression.
    independent; record decoding config and randomize run order. Fast
    directional check: 50 blind pairs — 38/50 is signal, 27/50 is noise
    (triage heuristic only).
+   **"Which cases broke?" needs repeats.** After one run per case, a
+   pass-to-fail flip is a suspect, not a regression, and a case that passed
+   both times is not cleared: in one study a single run missed more than half of
+   the confirmed regressions. Say both in the answer. Then run the suspects, and
+   every case that must not break, about 10 fresh times on each version, and
+   report improved, regressed and undecided. On a must-not-break case, any
+   failure of the new version blocks until someone has read it, whatever the
+   statistics say.
 5. **If a judge is unavoidable, calibrate it.** Per-criterion boolean
    pass/fail with evidence quotes (no Likert); a different — ideally
    stronger — model family, blind to variant identity, version-pinned;
    calibrated against human labels (≥30 sanity, 100–250 proper) reporting
    agreement AND chance-corrected kappa or TPR/TNR — agreement alone
-   overstates; ≥80% position-swap consistency (default — tune).
+   overstates; ≥80% position-swap consistency (default — tune). In the output,
+   the evidence comes before the verdict. **Reword the judge's question** 3 or 5
+   ways with the same meaning and count how often the verdict changes, next to
+   how often it changes on a plain rerun: a judge can repeat itself perfectly and
+   still depend on the wording. If it does, tighten the criterion first; a
+   majority over the wordings is a new judge, so calibrate that one too.
 6. **Size N with a power calculation, before running.** Parameterize by
    baseline, minimum detectable effect, α, power, and pairing. From a 60%
    baseline (two-sided α 0.05, 80% power) two independent arms need 354 cases
