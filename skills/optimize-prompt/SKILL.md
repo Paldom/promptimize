@@ -1,6 +1,6 @@
 ---
 name: optimize-prompt
-description: Rewrites and tunes existing prompt text for the exact model it runs on - removes contradictions, finds request settings the model rejects, sizes few-shot examples, fixes structured output, then checks the rewrite. Use when asked to optimize, improve, rewrite, shorten, tune, fix, or migrate a prompt or system prompt. Not for agent-run goal text, prompt benchmarks, or loop design.
+description: Reviews, rewrites and tunes existing prompts for the exact model they run on, and answers questions about them - rules that conflict, rejected request settings, few-shot examples, step-by-step reasoning, structured output, current best practices. Use when asked to optimize, improve, review, check, shorten, tune, fix or migrate a prompt, system prompt or prompt file, to find contradictions in one, or to bring one up to date with a model, when a model ignores its instructions or returns invalid JSON, or for a short question about prompt technique (do examples or a persona help, how long should it be). Not for agent-run goal text, prompt benchmarks, or loop design.
 argument-hint: <prompt to optimize or failure to fix>
 ---
 

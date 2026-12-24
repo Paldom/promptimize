@@ -42,6 +42,14 @@
       "prompt": "is chain of thought still worth it here? adjust the prompt accordingly"
     },
     {
+      "type": "should_trigger",
+      "prompt": "do any of the rules in prompts/support.md fight each other?"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "do we still need the worked examples in our classifier prompt now that it runs on opus 5.6?"
+    },
+    {
       "type": "should_not_trigger",
       "prompt": "write a goal for an overnight agent run with success criteria"
     },
