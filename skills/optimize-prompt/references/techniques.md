@@ -40,7 +40,8 @@ Evidence-based rules an agent applies when rewriting a prompt. Sources re-checke
 ## Few-shot examples
 
 - Dosage: 2–5 diverse, high-quality examples for classification, extraction, style,
-  and format tasks. Returns diminish and turn negative past 5–8; too many overfit.
+  and format tasks. Returns diminish quickly; there is no fixed number at which they
+  turn negative, so test with and without the last few.
 - Format consistency and label distribution matter more than label correctness
   (Min et al. 2022). Inconsistent example formatting actively hurts.
 - Coverage: at least 1 example per class plus 1 near-boundary case; 3 diverse
@@ -153,17 +154,32 @@ Evidence-based rules an agent applies when rewriting a prompt. Sources re-checke
   "unknown"; request evidence spans; keep schemas flat; handle refusals as a
   distinct branch; mind the output-token ceiling. Keep the property **required and
   allow `null`**: an optional property can be skipped even when the source has the
-  value (Anthropic, for Opus 5.6 and Sonnet 5.6; OpenAI strict mode requires it).
+  value (Anthropic recommends it on every model; OpenAI strict mode requires it).
+- Enum values can come back with different capitalization on Claude 5.5 and earlier and
+  on Fable 5.2, without an error: compare them case-insensitively, and do not use values
+  that differ only in case
+  (https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models).
+- **The schema is a second prompt.** In a labeling test, wrong definitions in the schema
+  overrode a correct system prompt and cost 5–45 points, depending on the model
+  (https://arxiv.org/abs/2608.08254; made-up labels, one task). Define each label once, by
+  default in the system prompt, and leave the definition out of the schema. If both must
+  carry it, change both in the same edit.
 - Enum bias: constrained decoding forces SOME answer into a required enum —
   expect confident wrong values. Practitioner reports find model-emitted
   confidence scores uncorrelated with accuracy — do not rely on them to catch
   this.
 - Validate values, not shape: schema-valid ≠ semantically correct. Always parse
   and validate with pydantic/zod-style checks on the values themselves.
-- Field order matters: JSON schema field order changes extraction behavior
-  (autoregressive generation) — place reasoning-dependent fields deliberately,
-  after the fields they depend on (practitioner reports:
-  https://news.ycombinator.com/item?id=48113518).
+- Field order matters: the fields are written one after the other, so the answer goes
+  **after** what it depends on. Answer-first schemas caused steep drops, most in small
+  models (https://arxiv.org/abs/2610.12056); a required reasoning field in front of the
+  label added 15–24 points where the model had room to improve
+  (https://arxiv.org/abs/2608.08254).
+  - Current Claude models can refuse a `reasoning` field (`model-notes.md` §1). Put a
+    quote or the rule that applies in front of the answer instead; its gain is untested.
+  - Make these fields required. On Claude, optional fields can move, and strict tool inputs
+    come in any order, so use `output_config.format`
+    (https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules).
 - Two old JSON tricks fail on current Claude models: prefilling the assistant turn
   with `{` is a 400 error from Claude 4.6 on, and forcing a tool call with
   `tool_choice` is a 400 error on Fable 5.1+, Opus 5.5+ and Sonnet 5.5+. Use

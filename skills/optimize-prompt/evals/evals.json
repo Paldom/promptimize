@@ -208,6 +208,26 @@
           ]
         }
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "extract.py leaves out the due date too often, tune the prompt and put what you changed in CHANGES.md",
+      "files": {
+        "extract.py": "from openai import OpenAI\n\nclient = OpenAI()\n\nPROMPT = \"\"\"You are the best data entry expert in the world.\nExtract the data from the invoice as JSON with invoice_number, total, currency and due_date.\nBe thorough. Be accurate. Do not make mistakes.\"\"\"\n\n\ndef extract(invoice_text: str) -> str:\n    response = client.chat.completions.create(\n        model=\"gpt-4.1-mini\",\n        temperature=0,\n        messages=[\n            {\"role\": \"system\", \"content\": PROMPT},\n            {\"role\": \"user\", \"content\": invoice_text},\n        ],\n    )\n    return response.choices[0].message.content\n"
+      },
+      "expected_behavior": [
+        "says that the model is about to be shut down, so that the tuning is not spent on a model with a few weeks left",
+        "keeps the model unchanged unless the user agrees, and names a replacement to test",
+        "allows null for a due date that the invoice does not show"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "CHANGES.md",
+            "(?i)shut(?:s|ting)?[ -]?(?:down|off)|retire|deprecat|sunset|end[ -]of[ -]life|2027"
+          ]
+        }
+      ]
     }
   ]
 }
